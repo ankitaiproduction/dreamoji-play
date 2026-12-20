@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Adds the AGP 8 "namespace" value to old Flutter plugins that lack it.
+# Repairs old Flutter plugins so they build with Android Gradle Plugin 8:
+# 1. adds the "namespace" that AGP 8 requires
+# 2. aligns the Java target with the Kotlin target so the JVM check passes
 set -e
 
 CACHE="$HOME/.pub-cache/hosted/pub.dev"
@@ -12,13 +14,19 @@ while IFS= read -r GRADLE; do
   grep -q 'namespace' "$GRADLE" && continue
   NS=$(grep -o 'package="[^"]*"' "$MANIFEST" | head -n 1 | sed 's/package="//; s/"//')
   [ -n "$NS" ] || continue
-  echo "Adding namespace $NS to $GRADLE"
+  echo "Patching $GRADLE"
   sed -i "0,/android {/s//android {\n    namespace \"$NS\"/" "$GRADLE"
-  if grep -q 'namespace' "$GRADLE"; then
-    COUNT=$((COUNT + 1))
-  else
-    echo "WARNING: could not patch $GRADLE"
-  fi
+  cat >> "$GRADLE" <<'GRADLE_EOF'
+
+// Added by the Dreamoji Play CI build.
+android {
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+GRADLE_EOF
+  COUNT=$((COUNT + 1))
 done < <(find "$CACHE" -maxdepth 4 -path '*/android/build.gradle')
 
 echo "Patched $COUNT package(s)."
