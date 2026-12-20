@@ -54,14 +54,18 @@ class PlayerController extends ChangeNotifier {
     _index = start;
     _ready = true;
     notifyListeners();
-    try {
-      await player.setAudioSources(
-        [for (final song in songs) AudioSource.file(song.path, tag: song)],
-        initialIndex: start,
-        initialPosition: Duration.zero,
+        try {
+      final playlist = ConcatenatingAudioSource(
+        children: [
+          for (final song in songs) AudioSource.file(song.path, tag: song),
+        ],
       );
+      await player.setAudioSource(playlist, initialPosition: Duration.zero);
       await player.setLoopMode(loopMode);
       await player.setShuffleModeEnabled(shuffleOn);
+      if (start > 0) {
+        await player.seek(Duration.zero, index: start);
+      }
       unawaited(player.play());
     } catch (error) {
       debugPrint('Dreamoji could not play this song: $error');
