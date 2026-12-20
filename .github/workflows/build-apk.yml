@@ -2,7 +2,7 @@ name: Build Dreamoji Play APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 jobs:
@@ -40,6 +40,22 @@ jobs:
       - name: Analyze (warnings do not stop the build)
         continue-on-error: true
         run: flutter analyze
+
+       - name: Patch plugin namespaces for AGP 8
+ run: |
+ set -e
+ for GRADLE in $(find "$HOME/.pub-cache/hosted/pub.dev" \
+ -maxdepth 4 -path '*/android/build.gradle'); do
+ PKG=$(dirname "$(dirname "$GRADLE")")
+ MANIFEST="$PKG/android/src/main/AndroidManifest.xml"
+ [ -f "$MANIFEST" ] || continue
+ if grep -q 'namespace' "$GRADLE"; then continue; fi
+ NS=$(grep -o 'package="[^"]*"' "$MANIFEST" | head -n 1 \
+ | sed 's/package="//; s/"//')
+ [ -n "$NS" ] || continue
+ echo "Adding namespace $NS to $GRADLE"
+ sed -i "0,/android {/s//android {\n namespace \"$NS\"/" "$GRADLE"
+ done
 
       - name: Build release APKs
         run: flutter build apk --release --split-per-abi
