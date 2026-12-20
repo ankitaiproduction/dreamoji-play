@@ -38,7 +38,7 @@ jobs:
         run: flutter pub get
 
       - name: Fix old plugin namespaces
-        run: bash tools/fix_plugin_namespaces.sh
+        run: bash .github/tools/fix_plugin_namespaces.sh
 
       - name: Analyze (warnings do not stop the build)
         continue-on-error: true
