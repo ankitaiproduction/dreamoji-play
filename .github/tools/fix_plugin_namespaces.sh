@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Repairs old Flutter plugins so they build with Android Gradle Plugin 8:
 # 1. adds the "namespace" that AGP 8 requires
-# 2. aligns the Java target with the Kotlin target so the JVM check passes
+# 2. raises compileSdk so newer AndroidX libraries are accepted
+# 3. aligns the Java target with the Kotlin target
 set -e
 
 CACHE="$HOME/.pub-cache/hosted/pub.dev"
@@ -16,10 +17,13 @@ while IFS= read -r GRADLE; do
   [ -n "$NS" ] || continue
   echo "Patching $GRADLE"
   sed -i "0,/android {/s//android {\n    namespace \"$NS\"/" "$GRADLE"
+  sed -i 's/compileSdkVersion 33/compileSdkVersion 35/' "$GRADLE"
+  sed -i 's/compileSdk 33/compileSdk 35/' "$GRADLE"
   cat >> "$GRADLE" <<'GRADLE_EOF'
 
 // Added by the Dreamoji Play CI build.
 android {
+    compileSdk 35
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
